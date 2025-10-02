@@ -22,6 +22,12 @@ void ofApp::setup() {
   backgroundFbo.end();
   
   edgeRefractionShader.load("shadersGL3/edgeRefraction");
+  // Check for shader errors
+  if (!edgeRefractionShader.isLoaded()) {
+      ofLogError() << "Shader failed to load!";
+  } else {
+      ofLogNotice() << "Shader loaded successfully";
+  }
   
   // Initialize moving rectangles with random positions/velocities
   for (int i = 0; i < 5; i++) {
@@ -60,32 +66,53 @@ void ofApp::update() {
 }
 
 void ofApp::drawRefractionRectangle(const ofRectangle& bounds) {
-    edgeRefractionShader.begin();
-    
-    edgeRefractionShader.setUniformTexture("backgroundTex",
-                                           backgroundFbo.getTexture(), 0);
-    
-    // Pass screen size to both vertex and fragment shader
-    edgeRefractionShader.setUniform2f("screenSize",
-                                      (float)ofGetWidth(),
-                                      (float)ofGetHeight());
-    
-    edgeRefractionShader.setUniform4f("rectBounds",
-                                      bounds.x, bounds.y,
-                                      bounds.width, bounds.height);
-    
-    edgeRefractionShader.setUniform1f("edgeThickness", 40.0f);
-    edgeRefractionShader.setUniform1f("refractionStrength", 0.8f);
-    
-    ofSetColor(255, 255, 255, 255);
-    
-    float margin = 10.0f;
-    ofDrawRectangle(bounds.x - margin,
-                   bounds.y - margin,
-                   bounds.width + margin * 2,
-                   bounds.height + margin * 2);
-    
-    edgeRefractionShader.end();
+  edgeRefractionShader.begin();
+  
+  edgeRefractionShader.setUniformTexture("backgroundTex",
+                                         backgroundFbo.getTexture(), 0);
+  
+  // Convert bounds to normalized coordinates once in C++
+  float normX = bounds.x / (float)ofGetWidth();
+  float normY = bounds.y / (float)ofGetHeight();
+  float normW = bounds.width / (float)ofGetWidth();
+  float normH = bounds.height / (float)ofGetHeight();
+  
+  edgeRefractionShader.setUniform4f("rectBoundsNorm", normX, normY, normW, normH);
+  
+  // Convert edge thickness to normalized space (use average for simplicity)
+  float edgeThicknessPixels = 40.0f;
+  float normThickness = edgeThicknessPixels / (float)ofGetWidth();
+  edgeRefractionShader.setUniform1f("edgeThicknessNorm", normThickness);
+  
+  edgeRefractionShader.setUniform1f("refractionStrength", 0.8f);
+  
+  ofSetColor(255, 255, 255, 255);
+  
+  // Create mesh with explicit texture coordinates
+  float margin = 10.0f;
+  float x1 = bounds.x - margin;
+  float y1 = bounds.y - margin;
+  float x2 = bounds.x + bounds.width + margin;
+  float y2 = bounds.y + bounds.height + margin;
+  
+  ofMesh mesh;
+  mesh.setMode(OF_PRIMITIVE_TRIANGLE_FAN);
+  
+  // Vertices in screen space
+  mesh.addVertex(ofVec3f(x1, y1, 0));
+  mesh.addVertex(ofVec3f(x2, y1, 0));
+  mesh.addVertex(ofVec3f(x2, y2, 0));
+  mesh.addVertex(ofVec3f(x1, y2, 0));
+  
+  // Texture coordinates normalized to screen space
+  mesh.addTexCoord(ofVec2f(x1 / (float)ofGetWidth(), y1 / (float)ofGetHeight()));
+  mesh.addTexCoord(ofVec2f(x2 / (float)ofGetWidth(), y1 / (float)ofGetHeight()));
+  mesh.addTexCoord(ofVec2f(x2 / (float)ofGetWidth(), y2 / (float)ofGetHeight()));
+  mesh.addTexCoord(ofVec2f(x1 / (float)ofGetWidth(), y2 / (float)ofGetHeight()));
+  
+  mesh.draw();
+  
+  edgeRefractionShader.end();
 }
 
 void ofApp::draw() {
@@ -108,18 +135,13 @@ void ofApp::draw() {
   
   backgroundFbo.end();
   
-  // DEBUG: Draw FBO directly first to confirm it has content
-  ofSetColor(255);
-  backgroundFbo.draw(0, 0);
-  
-  // Draw text overlay
-  ofSetColor(0);
-  ofDrawBitmapString("Background FBO drawn - you should see colored shapes", 10, 20);
-  
-  // Then try shader rectangles
-  ofEnableAlphaBlending();
-  for (const auto& rect : rectangles) {
-      drawRefractionRectangle(rect.bounds);
-  }
-  ofDisableAlphaBlending();
+   ofSetColor(255, 255, 255);
+   backgroundFbo.draw(0, 0);
+   
+   // Draw rectangles with shader
+   ofEnableAlphaBlending();
+   for (const auto& rect : rectangles) {
+       drawRefractionRectangle(rect.bounds);
+   }
+   ofDisableAlphaBlending();
 }
