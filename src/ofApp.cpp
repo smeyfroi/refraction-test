@@ -39,17 +39,18 @@ void ofApp::setup() {
                               ofRandom(80, 180)
                               );
     rect.velocity = ofVec2f(ofRandom(-2, 2), ofRandom(-2, 2));
+    rect.angle = ofRandom(0, 360);
+    rect.angularVelocity = ofRandom(-1.5, 1.5);
     rectangles.push_back(rect);
   }
 }
 
 void ofApp::update() {
   for (int i = 0; i < rectangles.size(); i++) {
-    // Update position
     rectangles[i].bounds.x += rectangles[i].velocity.x;
     rectangles[i].bounds.y += rectangles[i].velocity.y;
+    rectangles[i].angle += rectangles[i].angularVelocity;
     
-    // Wrap around screen edges
     if (rectangles[i].bounds.x < -rectangles[i].bounds.width) {
       rectangles[i].bounds.x = ofGetWidth();
     }
@@ -65,53 +66,61 @@ void ofApp::update() {
   }
 }
 
-void ofApp::drawRefractionRectangle(const ofRectangle& bounds) {
+void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle) {
   edgeRefractionShader.begin();
   
   edgeRefractionShader.setUniformTexture("backgroundTex",
                                          backgroundFbo.getTexture(), 0);
   
-  // Convert bounds to normalized coordinates once in C++
-  float normX = bounds.x / (float)ofGetWidth();
-  float normY = bounds.y / (float)ofGetHeight();
-  float normW = bounds.width / (float)ofGetWidth();
-  float normH = bounds.height / (float)ofGetHeight();
+  float centerX = bounds.x + bounds.width / 2.0f;
+  float centerY = bounds.y + bounds.height / 2.0f;
+  float normCenterX = centerX / (float)ofGetWidth();
+  float normCenterY = centerY / (float)ofGetHeight();
+  float normHalfW = (bounds.width / 2.0f) / (float)ofGetWidth();
+  float normHalfH = (bounds.height / 2.0f) / (float)ofGetHeight();
   
-  edgeRefractionShader.setUniform4f("rectBoundsNorm", normX, normY, normW, normH);
+  edgeRefractionShader.setUniform2f("rectCenter", normCenterX, normCenterY);
+  edgeRefractionShader.setUniform2f("rectHalfSize", normHalfW, normHalfH);
+  edgeRefractionShader.setUniform1f("rectAngle", ofDegToRad(angle));
   
-  // Convert edge thickness to normalized space (use average for simplicity)
   float edgeThicknessPixels = 40.0f;
   float normThickness = edgeThicknessPixels / (float)ofGetWidth();
   edgeRefractionShader.setUniform1f("edgeThicknessNorm", normThickness);
-  
   edgeRefractionShader.setUniform1f("refractionStrength", 0.8f);
   
   ofSetColor(255, 255, 255, 255);
   
-  // Create mesh with explicit texture coordinates
-  float margin = 10.0f;
-  float x1 = bounds.x - margin;
-  float y1 = bounds.y - margin;
-  float x2 = bounds.x + bounds.width + margin;
-  float y2 = bounds.y + bounds.height + margin;
+  float margin = 60.0f;
+  float halfW = bounds.width / 2.0f + margin;
+  float halfH = bounds.height / 2.0f + margin;
+  float diagonal = sqrt(halfW * halfW + halfH * halfH);
+  
+  ofPushMatrix();
+  ofTranslate(centerX, centerY);
+  ofRotateDeg(angle);
   
   ofMesh mesh;
   mesh.setMode(OF_PRIMITIVE_TRIANGLE_FAN);
   
-  // Vertices in screen space
-  mesh.addVertex(ofVec3f(x1, y1, 0));
-  mesh.addVertex(ofVec3f(x2, y1, 0));
-  mesh.addVertex(ofVec3f(x2, y2, 0));
-  mesh.addVertex(ofVec3f(x1, y2, 0));
+  mesh.addVertex(ofVec3f(-diagonal, -diagonal, 0));
+  mesh.addVertex(ofVec3f(diagonal, -diagonal, 0));
+  mesh.addVertex(ofVec3f(diagonal, diagonal, 0));
+  mesh.addVertex(ofVec3f(-diagonal, diagonal, 0));
   
-  // Texture coordinates normalized to screen space
-  mesh.addTexCoord(ofVec2f(x1 / (float)ofGetWidth(), y1 / (float)ofGetHeight()));
-  mesh.addTexCoord(ofVec2f(x2 / (float)ofGetWidth(), y1 / (float)ofGetHeight()));
-  mesh.addTexCoord(ofVec2f(x2 / (float)ofGetWidth(), y2 / (float)ofGetHeight()));
-  mesh.addTexCoord(ofVec2f(x1 / (float)ofGetWidth(), y2 / (float)ofGetHeight()));
+  float angleRad = ofDegToRad(angle);
+  float cosA = cos(angleRad);
+  float sinA = sin(angleRad);
+  
+  for (int i = 0; i < 4; i++) {
+    ofVec3f v = mesh.getVertex(i);
+    float worldX = centerX + v.x * cosA - v.y * sinA;
+    float worldY = centerY + v.x * sinA + v.y * cosA;
+    mesh.addTexCoord(ofVec2f(worldX / (float)ofGetWidth(), worldY / (float)ofGetHeight()));
+  }
   
   mesh.draw();
   
+  ofPopMatrix();
   edgeRefractionShader.end();
 }
 
@@ -155,10 +164,9 @@ void ofApp::draw() {
    ofSetColor(255, 255, 255);
    backgroundFbo.draw(0, 0);
    
-   // Draw rectangles with shader
    ofEnableAlphaBlending();
    for (const auto& rect : rectangles) {
-       drawRefractionRectangle(rect.bounds);
+       drawRefractionRectangle(rect.bounds, rect.angle);
    }
    ofDisableAlphaBlending();
 }

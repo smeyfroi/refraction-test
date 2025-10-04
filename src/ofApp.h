@@ -8,15 +8,16 @@ public:
     void setup();
     void update();
     void draw();
-  void drawRefractionRectangle(const ofRectangle& bounds);
+  void drawRefractionRectangle(const ofRectangle& bounds, float angle);
 
     ofFbo backgroundFbo;
     ofShader edgeRefractionShader;
     
-    // Rectangle data structures
     struct RefractiveRect {
         ofRectangle bounds;
         ofVec2f velocity;
+        float angle;
+        float angularVelocity;
     };
     vector<RefractiveRect> rectangles;
 };
