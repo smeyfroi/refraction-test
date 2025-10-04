@@ -10,6 +10,7 @@ uniform float edgeThicknessNorm;
 uniform float refractionStrength;
 uniform vec2 resolution;
 uniform float rectAngle;
+uniform vec2 rectScale;
 
 mat2 rotate2D(float angle) {
   float c = cos(angle);
@@ -49,8 +50,9 @@ void main() {
       mat2 rotation = rotate2D(rectAngle);
       vec2 distortionWorld = rotation * distortionDirLocal;
       
-      float distortionPixels = falloff * refractionStrength * edgeThicknessNorm * 0.5;
-      vec2 distortionScreen = distortionWorld * distortionPixels / resolution;
+      float distortionNorm = falloff * refractionStrength * edgeThicknessNorm;
+      vec2 distortionPixels = distortionWorld * distortionNorm * rectScale;
+      vec2 distortionScreen = distortionPixels / resolution;
       
       distortedUV = fragTexCoord + distortionScreen;
       distortedUV = clamp(distortedUV, vec2(0.0), vec2(1.0));

@@ -32,16 +32,16 @@ void ofApp::setup() {
       ofLogNotice() << "Shader loaded successfully";
   }
   
-  // Initialize moving rectangles with random positions/velocities
+  // Initialize moving rectangles with random positions/velocities (normalized 0-1)
   for (int i = 0; i < 5; i++) {
     RefractiveRect rect;
     rect.bounds = ofRectangle(
-                              ofRandom(100, ofGetWidth() - 200),
-                              ofRandom(100, ofGetHeight() - 200),
-                              ofRandom(100, 200),
-                              ofRandom(80, 180)
+                              ofRandom(0.1, 0.8),
+                              ofRandom(0.1, 0.8),
+                              ofRandom(0.1, 0.2),
+                              ofRandom(0.08, 0.18)
                               );
-    rect.velocity = ofVec2f(ofRandom(-2, 2), ofRandom(-2, 2));
+    rect.velocity = ofVec2f(ofRandom(-0.002, 0.002), ofRandom(-0.002, 0.002));
     rect.angle = ofRandom(0, 360);
     rect.angularVelocity = ofRandom(-1.5, 1.5);
     rect.mesh = createRectMesh(rect.bounds);
@@ -53,8 +53,8 @@ ofMesh ofApp::createRectMesh(const ofRectangle& bounds) {
   ofMesh mesh;
   mesh.setMode(OF_PRIMITIVE_TRIANGLE_FAN);
   
-  float halfRectW = bounds.width / 2.0f;
-  float halfRectH = bounds.height / 2.0f;
+  float halfRectW = 0.5f;
+  float halfRectH = 0.5f;
   
   mesh.addVertex(ofVec3f(-halfRectW, -halfRectH, 0));
   mesh.addVertex(ofVec3f(halfRectW, -halfRectH, 0));
@@ -71,15 +71,15 @@ void ofApp::update() {
     rectangles[i].angle += rectangles[i].angularVelocity;
     
     if (rectangles[i].bounds.x < -rectangles[i].bounds.width) {
-      rectangles[i].bounds.x = ofGetWidth();
+      rectangles[i].bounds.x = 1.0f;
     }
-    if (rectangles[i].bounds.x > ofGetWidth()) {
+    if (rectangles[i].bounds.x > 1.0f) {
       rectangles[i].bounds.x = -rectangles[i].bounds.width;
     }
     if (rectangles[i].bounds.y < -rectangles[i].bounds.height) {
-      rectangles[i].bounds.y = ofGetHeight();
+      rectangles[i].bounds.y = 1.0f;
     }
-    if (rectangles[i].bounds.y > ofGetHeight()) {
+    if (rectangles[i].bounds.y > 1.0f) {
       rectangles[i].bounds.y = -rectangles[i].bounds.height;
     }
   }
@@ -91,22 +91,27 @@ void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle, cons
   edgeRefractionShader.setUniformTexture("backgroundTex",
                                          backgroundFbo.getTexture(), 0);
   
-  float centerX = bounds.x + bounds.width / 2.0f;
-  float centerY = bounds.y + bounds.height / 2.0f;
+  float centerX = (bounds.x + bounds.width / 2.0f) * ofGetWidth();
+  float centerY = (bounds.y + bounds.height / 2.0f) * ofGetHeight();
+  float scaledWidth = bounds.width * ofGetWidth();
+  float scaledHeight = bounds.height * ofGetHeight();
   
-  edgeRefractionShader.setUniform2f("rectHalfSize", bounds.width / 2.0f, bounds.height / 2.0f);
+  edgeRefractionShader.setUniform2f("rectHalfSize", 0.5f, 0.5f);
   edgeRefractionShader.setUniform1f("rectAngle", ofDegToRad(angle));
   edgeRefractionShader.setUniform2f("resolution", ofGetWidth(), ofGetHeight());
+  edgeRefractionShader.setUniform2f("rectScale", scaledWidth, scaledHeight);
   
   float edgeThicknessPixels = 40.0f;
-  edgeRefractionShader.setUniform1f("edgeThicknessNorm", edgeThicknessPixels);
-  edgeRefractionShader.setUniform1f("refractionStrength", 2.0f);
+  float edgeThicknessNorm = edgeThicknessPixels / scaledWidth;
+  edgeRefractionShader.setUniform1f("edgeThicknessNorm", edgeThicknessNorm);
+  edgeRefractionShader.setUniform1f("refractionStrength", 0.5f);
   
   ofSetColor(255, 255, 255, 255);
   
   ofPushMatrix();
   ofTranslate(centerX, centerY);
   ofRotateDeg(angle);
+  ofScale(scaledWidth, scaledHeight);
   
   mesh.draw();
   
