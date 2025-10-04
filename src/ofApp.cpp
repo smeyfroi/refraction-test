@@ -74,26 +74,16 @@ void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle) {
   
   float centerX = bounds.x + bounds.width / 2.0f;
   float centerY = bounds.y + bounds.height / 2.0f;
-  float normCenterX = centerX / (float)ofGetWidth();
-  float normCenterY = centerY / (float)ofGetHeight();
-  float normHalfW = (bounds.width / 2.0f) / (float)ofGetWidth();
-  float normHalfH = (bounds.height / 2.0f) / (float)ofGetHeight();
   
-  edgeRefractionShader.setUniform2f("rectCenter", normCenterX, normCenterY);
-  edgeRefractionShader.setUniform2f("rectHalfSize", normHalfW, normHalfH);
+  edgeRefractionShader.setUniform2f("rectHalfSize", bounds.width / 2.0f, bounds.height / 2.0f);
   edgeRefractionShader.setUniform1f("rectAngle", ofDegToRad(angle));
+  edgeRefractionShader.setUniform2f("resolution", ofGetWidth(), ofGetHeight());
   
   float edgeThicknessPixels = 40.0f;
-  float normThickness = edgeThicknessPixels / (float)ofGetWidth();
-  edgeRefractionShader.setUniform1f("edgeThicknessNorm", normThickness);
-  edgeRefractionShader.setUniform1f("refractionStrength", 0.8f);
+  edgeRefractionShader.setUniform1f("edgeThicknessNorm", edgeThicknessPixels);
+  edgeRefractionShader.setUniform1f("refractionStrength", 2.0f);
   
   ofSetColor(255, 255, 255, 255);
-  
-  float margin = 60.0f;
-  float halfW = bounds.width / 2.0f + margin;
-  float halfH = bounds.height / 2.0f + margin;
-  float diagonal = sqrt(halfW * halfW + halfH * halfH);
   
   ofPushMatrix();
   ofTranslate(centerX, centerY);
@@ -102,21 +92,18 @@ void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle) {
   ofMesh mesh;
   mesh.setMode(OF_PRIMITIVE_TRIANGLE_FAN);
   
-  mesh.addVertex(ofVec3f(-diagonal, -diagonal, 0));
-  mesh.addVertex(ofVec3f(diagonal, -diagonal, 0));
-  mesh.addVertex(ofVec3f(diagonal, diagonal, 0));
-  mesh.addVertex(ofVec3f(-diagonal, diagonal, 0));
+  float halfRectW = bounds.width / 2.0f;
+  float halfRectH = bounds.height / 2.0f;
   
-  float angleRad = ofDegToRad(angle);
-  float cosA = cos(angleRad);
-  float sinA = sin(angleRad);
+  mesh.addVertex(ofVec3f(-halfRectW, -halfRectH, 0));
+  mesh.addVertex(ofVec3f(halfRectW, -halfRectH, 0));
+  mesh.addVertex(ofVec3f(halfRectW, halfRectH, 0));
+  mesh.addVertex(ofVec3f(-halfRectW, halfRectH, 0));
   
-  for (int i = 0; i < 4; i++) {
-    ofVec3f v = mesh.getVertex(i);
-    float worldX = centerX + v.x * cosA - v.y * sinA;
-    float worldY = centerY + v.x * sinA + v.y * cosA;
-    mesh.addTexCoord(ofVec2f(worldX / (float)ofGetWidth(), worldY / (float)ofGetHeight()));
-  }
+  mesh.addTexCoord(ofVec2f((centerX - halfRectW) / (float)ofGetWidth(), (centerY - halfRectH) / (float)ofGetHeight()));
+  mesh.addTexCoord(ofVec2f((centerX + halfRectW) / (float)ofGetWidth(), (centerY - halfRectH) / (float)ofGetHeight()));
+  mesh.addTexCoord(ofVec2f((centerX + halfRectW) / (float)ofGetWidth(), (centerY + halfRectH) / (float)ofGetHeight()));
+  mesh.addTexCoord(ofVec2f((centerX - halfRectW) / (float)ofGetWidth(), (centerY + halfRectH) / (float)ofGetHeight()));
   
   mesh.draw();
   

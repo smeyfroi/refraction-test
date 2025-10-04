@@ -1,14 +1,16 @@
 #version 410 core
 
 in vec2 fragTexCoord;
+in vec2 screenPos;
+in vec2 localPos;
 out vec4 fragColor;
 
 uniform sampler2D backgroundTex;
-uniform vec2 rectCenter;
 uniform vec2 rectHalfSize;
-uniform float rectAngle;
 uniform float edgeThicknessNorm;
 uniform float refractionStrength;
+uniform vec2 resolution;
+uniform float rectAngle;
 
 mat2 rotate2D(float angle) {
   float c = cos(angle);
@@ -18,10 +20,6 @@ mat2 rotate2D(float angle) {
 
 void main() {
   vec2 distortedUV = fragTexCoord;
-  
-  vec2 toPixel = fragTexCoord - rectCenter;
-  mat2 rotation = rotate2D(-rectAngle);
-  vec2 localPos = rotation * toPixel;
   
   vec2 absLocal = abs(localPos);
   
@@ -49,14 +47,18 @@ void main() {
         falloff = pow(1.0 - cornerFalloff, 3.0);
       }
       
-      mat2 invRotation = rotate2D(rectAngle);
-      vec2 distortionDir = invRotation * distortionDirLocal;
+      mat2 rotation = rotate2D(rectAngle);
+      vec2 distortionWorld = rotation * distortionDirLocal;
       
-      float distortionAmount = falloff * refractionStrength * edgeThicknessNorm;
-      distortedUV = fragTexCoord + distortionDir * distortionAmount;
+      float distortionPixels = falloff * refractionStrength * edgeThicknessNorm * 0.5;
+      vec2 distortionScreen = distortionWorld * distortionPixels / resolution;
+      
+      distortedUV = fragTexCoord + distortionScreen;
       distortedUV = clamp(distortedUV, vec2(0.0), vec2(1.0));
     }
   }
   
-  fragColor = texture(backgroundTex, distortedUV);
+  vec4 backgroundColor = texture(backgroundTex, distortedUV);
+  vec4 redOverlay = vec4(1.0, 0.0, 0.0, 0.3);
+  fragColor = mix(backgroundColor, redOverlay, redOverlay.a);
 }
