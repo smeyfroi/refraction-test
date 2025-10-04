@@ -44,8 +44,24 @@ void ofApp::setup() {
     rect.velocity = ofVec2f(ofRandom(-2, 2), ofRandom(-2, 2));
     rect.angle = ofRandom(0, 360);
     rect.angularVelocity = ofRandom(-1.5, 1.5);
+    rect.mesh = createRectMesh(rect.bounds);
     rectangles.push_back(rect);
   }
+}
+
+ofMesh ofApp::createRectMesh(const ofRectangle& bounds) {
+  ofMesh mesh;
+  mesh.setMode(OF_PRIMITIVE_TRIANGLE_FAN);
+  
+  float halfRectW = bounds.width / 2.0f;
+  float halfRectH = bounds.height / 2.0f;
+  
+  mesh.addVertex(ofVec3f(-halfRectW, -halfRectH, 0));
+  mesh.addVertex(ofVec3f(halfRectW, -halfRectH, 0));
+  mesh.addVertex(ofVec3f(halfRectW, halfRectH, 0));
+  mesh.addVertex(ofVec3f(-halfRectW, halfRectH, 0));
+  
+  return mesh;
 }
 
 void ofApp::update() {
@@ -69,7 +85,7 @@ void ofApp::update() {
   }
 }
 
-void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle) {
+void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle, const ofMesh& mesh) {
   edgeRefractionShader.begin();
   
   edgeRefractionShader.setUniformTexture("backgroundTex",
@@ -91,22 +107,6 @@ void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle) {
   ofPushMatrix();
   ofTranslate(centerX, centerY);
   ofRotateDeg(angle);
-  
-  ofMesh mesh;
-  mesh.setMode(OF_PRIMITIVE_TRIANGLE_FAN);
-  
-  float halfRectW = bounds.width / 2.0f;
-  float halfRectH = bounds.height / 2.0f;
-  
-  mesh.addVertex(ofVec3f(-halfRectW, -halfRectH, 0));
-  mesh.addVertex(ofVec3f(halfRectW, -halfRectH, 0));
-  mesh.addVertex(ofVec3f(halfRectW, halfRectH, 0));
-  mesh.addVertex(ofVec3f(-halfRectW, halfRectH, 0));
-  
-  mesh.addTexCoord(ofVec2f((centerX - halfRectW) / (float)ofGetWidth(), (centerY - halfRectH) / (float)ofGetHeight()));
-  mesh.addTexCoord(ofVec2f((centerX + halfRectW) / (float)ofGetWidth(), (centerY - halfRectH) / (float)ofGetHeight()));
-  mesh.addTexCoord(ofVec2f((centerX + halfRectW) / (float)ofGetWidth(), (centerY + halfRectH) / (float)ofGetHeight()));
-  mesh.addTexCoord(ofVec2f((centerX - halfRectW) / (float)ofGetWidth(), (centerY + halfRectH) / (float)ofGetHeight()));
   
   mesh.draw();
   
@@ -156,7 +156,7 @@ void ofApp::draw() {
    
    ofEnableAlphaBlending();
    for (const auto& rect : rectangles) {
-       drawRefractionRectangle(rect.bounds, rect.angle);
+       drawRefractionRectangle(rect.bounds, rect.angle, rect.mesh);
    }
    ofDisableAlphaBlending();
 }
