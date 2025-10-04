@@ -1,7 +1,6 @@
 #version 410 core
 
 in vec2 fragTexCoord;
-in vec2 screenPos;
 in vec2 localPos;
 out vec4 fragColor;
 
