@@ -120,6 +120,23 @@ void ofApp::draw() {
   backgroundFbo.begin();
   ofClear(220, 220, 220, 255);  // Light gray background
   
+  // Draw a grid
+  ofSetColor(200, 200, 200);
+  for (int x = 0; x < ofGetWidth(); x += 50) {
+    ofDrawLine(x, 0, x, ofGetHeight());
+  }
+  for (int y = 0; y < ofGetHeight(); y += 50) {
+    ofDrawLine(0, y, ofGetWidth(), y);
+  }
+  // Draw diagonal grid
+  ofSetColor(180, 180, 180);
+  for (int i = -ofGetHeight(); i < ofGetWidth(); i += 50) {
+    ofDrawLine(i, 0, i + ofGetHeight(), ofGetHeight());
+  }
+  for (int i = 0; i < ofGetWidth() + ofGetHeight(); i += 50) {
+    ofDrawLine(i, 0, i - ofGetHeight(), ofGetHeight());
+  }
+  
   // Draw various colored shapes
   ofSetColor(255, 100, 100);
   ofDrawRectangle(100, 100, 200, 200);
