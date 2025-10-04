@@ -6,18 +6,6 @@
 void ofApp::setup() {
   ofDisableArbTex();
 
-  // Allocate FBO with settings for sampler2D (not sampler2DRect)
-//  ofFbo::Settings fboSettings;
-//  fboSettings.width = ofGetWidth();
-//  fboSettings.height = ofGetHeight();
-//  fboSettings.internalformat = GL_RGBA;
-//  fboSettings.textureTarget = GL_TEXTURE_2D;  // CRITICAL: Force GL_TEXTURE_2D
-//  fboSettings.minFilter = GL_LINEAR;
-//  fboSettings.maxFilter = GL_LINEAR;
-//  fboSettings.wrapModeHorizontal = GL_CLAMP_TO_EDGE;
-//  fboSettings.wrapModeVertical = GL_CLAMP_TO_EDGE;
-//  
-//  backgroundFbo.allocate(fboSettings);
   backgroundFbo.allocate(ofGetWidth(), ofGetHeight(), GL_RGBA);
   
   backgroundFbo.begin();
@@ -119,7 +107,7 @@ void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle, cons
 void ofApp::draw() {
   // PASS 1: Render static colored shapes to FBO
   backgroundFbo.begin();
-  ofClear(220, 220, 220, 255);  // Light gray background
+  ofClear(128, 128, 128, 255);
   
   // Draw a grid
   ofSetColor(200, 200, 200);

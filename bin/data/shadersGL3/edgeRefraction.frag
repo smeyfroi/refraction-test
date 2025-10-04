@@ -12,10 +12,14 @@ uniform vec2 rectSize;
 uniform vec2 rectCenter;
 
 void main() {
-  vec2 sampleUV = fragTexCoord;
-  
   vec2 absLocal = abs(localPos);
   const float rectHalfSize = 0.5;
+  
+  if (absLocal.x > rectHalfSize || absLocal.y > rectHalfSize) {
+    discard;
+  }
+  
+  vec2 sampleUV = fragTexCoord;
   
   if (absLocal.x <= rectHalfSize && absLocal.y <= rectHalfSize) {
     float distLeft = rectHalfSize - absLocal.x;
@@ -50,6 +54,28 @@ void main() {
   }
   
   vec4 backgroundColor = texture(backgroundTex, sampleUV);
-  vec4 redOverlay = vec4(1.0, 0.0, 0.0, 0.3);
-  fragColor = mix(backgroundColor, redOverlay, redOverlay.a);
+  
+  vec2 centerDist = abs(localPos) / rectHalfSize;
+  float distFromCenter = length(centerDist);
+  
+  float reflectionMask = (1.0 - distFromCenter) * 0.8;
+  reflectionMask = pow(reflectionMask, 1.2);
+  reflectionMask = clamp(reflectionMask, 0.0, 1.0);
+  
+  if (reflectionMask > 0.01 && length(localPos) > 0.01) {
+    vec2 reflectOffset = normalize(localPos) * 0.05;
+    vec2 reflectUV = fragTexCoord - reflectOffset;
+    
+    if (reflectUV.x >= 0.0 && reflectUV.x <= 1.0 && reflectUV.y >= 0.0 && reflectUV.y <= 1.0) {
+      vec4 reflection = texture(backgroundTex, reflectUV);
+      backgroundColor.rgb = mix(backgroundColor.rgb, reflection.rgb, reflectionMask);
+    }
+  }
+  
+  float edgeOnly = min(absLocal.x, absLocal.y) / rectHalfSize;
+  edgeOnly = 1.0 - edgeOnly;
+  float edgeBrightness = pow(distFromCenter, 6.0) * 0.15 * edgeOnly;
+  backgroundColor.rgb += vec3(edgeBrightness);
+  
+  fragColor = backgroundColor;
 }
