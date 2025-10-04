@@ -4,18 +4,21 @@
 #include <chrono>
 
 void ofApp::setup() {
+  ofDisableArbTex();
+
   // Allocate FBO with settings for sampler2D (not sampler2DRect)
-  ofFbo::Settings fboSettings;
-  fboSettings.width = ofGetWidth();
-  fboSettings.height = ofGetHeight();
-  fboSettings.internalformat = GL_RGBA;
-  fboSettings.textureTarget = GL_TEXTURE_2D;  // CRITICAL: Force GL_TEXTURE_2D
-  fboSettings.minFilter = GL_LINEAR;
-  fboSettings.maxFilter = GL_LINEAR;
-  fboSettings.wrapModeHorizontal = GL_CLAMP_TO_EDGE;
-  fboSettings.wrapModeVertical = GL_CLAMP_TO_EDGE;
-  
-  backgroundFbo.allocate(fboSettings);
+//  ofFbo::Settings fboSettings;
+//  fboSettings.width = ofGetWidth();
+//  fboSettings.height = ofGetHeight();
+//  fboSettings.internalformat = GL_RGBA;
+//  fboSettings.textureTarget = GL_TEXTURE_2D;  // CRITICAL: Force GL_TEXTURE_2D
+//  fboSettings.minFilter = GL_LINEAR;
+//  fboSettings.maxFilter = GL_LINEAR;
+//  fboSettings.wrapModeHorizontal = GL_CLAMP_TO_EDGE;
+//  fboSettings.wrapModeVertical = GL_CLAMP_TO_EDGE;
+//  
+//  backgroundFbo.allocate(fboSettings);
+  backgroundFbo.allocate(ofGetWidth(), ofGetHeight(), GL_RGBA);
   
   backgroundFbo.begin();
   ofClear(0, 0, 0, 255);
