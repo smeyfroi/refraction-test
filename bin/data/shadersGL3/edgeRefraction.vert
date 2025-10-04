@@ -3,17 +3,17 @@
 in vec4 position;
 
 uniform mat4 modelViewProjectionMatrix;
-uniform mat4 modelMatrix;
-uniform vec2 resolution;
 
 out vec2 fragTexCoord;
 out vec2 localPos;
 
 void main() {
-    gl_Position = modelViewProjectionMatrix * position;
+    vec4 screenPos = modelViewProjectionMatrix * position;
+    gl_Position = screenPos;
     
-    vec4 worldPos = modelMatrix * position;
-    fragTexCoord = vec2(worldPos.x / resolution.x, worldPos.y / resolution.y);
+    vec2 ndcPos = screenPos.xy / screenPos.w;
+    fragTexCoord = ndcPos * 0.5 + 0.5;
+    fragTexCoord.y = 1.0 - fragTexCoord.y;
     
     localPos = position.xy;
 }

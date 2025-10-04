@@ -5,26 +5,21 @@ in vec2 localPos;
 out vec4 fragColor;
 
 uniform sampler2D backgroundTex;
-uniform vec2 rectHalfSize;
 uniform float edgeThicknessNorm;
 uniform float refractionStrength;
-uniform vec2 resolution;
 uniform float rectAngle;
-
-mat2 rotate2D(float angle) {
-  float c = cos(angle);
-  float s = sin(angle);
-  return mat2(c, -s, s, c);
-}
+uniform vec2 rectSize;
+uniform vec2 rectCenter;
 
 void main() {
-  vec2 distortedUV = fragTexCoord;
+  vec2 sampleUV = fragTexCoord;
   
   vec2 absLocal = abs(localPos);
+  const float rectHalfSize = 0.5;
   
-  if (absLocal.x <= rectHalfSize.x && absLocal.y <= rectHalfSize.y) {
-    float distLeft = rectHalfSize.x - absLocal.x;
-    float distTop = rectHalfSize.y - absLocal.y;
+  if (absLocal.x <= rectHalfSize && absLocal.y <= rectHalfSize) {
+    float distLeft = rectHalfSize - absLocal.x;
+    float distTop = rectHalfSize - absLocal.y;
     
     float minDist = min(distLeft, distTop);
     
@@ -32,32 +27,29 @@ void main() {
       float edgePercent = 1.0 - (minDist / edgeThicknessNorm);
       float falloff = pow(edgePercent, 3.0);
       
-      vec2 distortionDirLocal = vec2(0.0);
+      vec2 normalLocal = vec2(0.0);
       
       if (minDist == distLeft) {
-        distortionDirLocal = vec2(sign(localPos.x), 0.0);
+        normalLocal = vec2(sign(localPos.x), 0.0);
       } else {
-        distortionDirLocal = vec2(0.0, sign(localPos.y));
+        normalLocal = vec2(0.0, sign(localPos.y));
       }
       
       if (distLeft < edgeThicknessNorm && distTop < edgeThicknessNorm) {
-        distortionDirLocal = normalize(vec2(sign(localPos.x), sign(localPos.y)));
+        normalLocal = normalize(vec2(sign(localPos.x), sign(localPos.y)));
         float cornerFalloff = min(distLeft / edgeThicknessNorm, distTop / edgeThicknessNorm);
         falloff = pow(1.0 - cornerFalloff, 3.0);
       }
       
-      mat2 rotation = rotate2D(rectAngle);
-      vec2 distortionWorld = rotation * distortionDirLocal;
+      float distortionAmount = falloff * refractionStrength;
+      vec2 distortionUV = normalLocal * distortionAmount;
       
-      float distortionNorm = falloff * refractionStrength * edgeThicknessNorm;
-      vec2 distortionScreen = distortionWorld * distortionNorm / resolution;
-      
-      distortedUV = fragTexCoord + distortionScreen;
-      distortedUV = clamp(distortedUV, vec2(0.0), vec2(1.0));
+      sampleUV = fragTexCoord + distortionUV;
+      sampleUV = clamp(sampleUV, vec2(0.0), vec2(1.0));
     }
   }
   
-  vec4 backgroundColor = texture(backgroundTex, distortedUV);
+  vec4 backgroundColor = texture(backgroundTex, sampleUV);
   vec4 redOverlay = vec4(1.0, 0.0, 0.0, 0.3);
   fragColor = mix(backgroundColor, redOverlay, redOverlay.a);
 }
