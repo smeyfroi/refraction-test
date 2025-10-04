@@ -99,12 +99,10 @@ void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle, cons
   edgeRefractionShader.setUniform2f("rectHalfSize", 0.5f, 0.5f);
   edgeRefractionShader.setUniform1f("rectAngle", ofDegToRad(angle));
   edgeRefractionShader.setUniform2f("resolution", ofGetWidth(), ofGetHeight());
-  edgeRefractionShader.setUniform2f("rectScale", scaledWidth, scaledHeight);
   
-  float edgeThicknessPixels = 40.0f;
-  float edgeThicknessNorm = edgeThicknessPixels / scaledWidth;
+  float edgeThicknessNorm = 40.0f / scaledWidth;
   edgeRefractionShader.setUniform1f("edgeThicknessNorm", edgeThicknessNorm);
-  edgeRefractionShader.setUniform1f("refractionStrength", 0.5f);
+  edgeRefractionShader.setUniform1f("refractionStrength", 100.0f);
   
   ofSetColor(255, 255, 255, 255);
   
