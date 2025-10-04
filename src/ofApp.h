@@ -8,10 +8,14 @@ public:
     void setup();
     void update();
     void draw();
-  void drawRefractionRectangle(const ofRectangle& bounds, float angle);
+  void drawRefractionRectangles();
+  void updateInstanceData();
 
     ofFbo backgroundFbo;
     ofShader edgeRefractionShader;
+    GLuint instanceVboId;
+    ofVbo quadVbo;
+    GLuint vao;
     
     struct RefractiveRect {
         ofRectangle bounds;
@@ -20,4 +24,13 @@ public:
         float angularVelocity;
     };
     vector<RefractiveRect> rectangles;
+    
+    struct InstanceData {
+        ofVec2f center;
+        ofVec2f halfSize;
+        float angle;
+        float padding;
+        ofVec4f color;
+    };
+    vector<InstanceData> instanceData;
 };

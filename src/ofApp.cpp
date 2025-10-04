@@ -4,12 +4,11 @@
 #include <chrono>
 
 void ofApp::setup() {
-  // Allocate FBO with settings for sampler2D (not sampler2DRect)
   ofFbo::Settings fboSettings;
   fboSettings.width = ofGetWidth();
   fboSettings.height = ofGetHeight();
   fboSettings.internalformat = GL_RGBA;
-  fboSettings.textureTarget = GL_TEXTURE_2D;  // CRITICAL: Force GL_TEXTURE_2D
+  fboSettings.textureTarget = GL_TEXTURE_2D;
   fboSettings.minFilter = GL_LINEAR;
   fboSettings.maxFilter = GL_LINEAR;
   fboSettings.wrapModeHorizontal = GL_CLAMP_TO_EDGE;
@@ -22,14 +21,12 @@ void ofApp::setup() {
   backgroundFbo.end();
   
   edgeRefractionShader.load("shadersGL3/edgeRefraction");
-  // Check for shader errors
   if (!edgeRefractionShader.isLoaded()) {
       ofLogError() << "Shader failed to load!";
   } else {
       ofLogNotice() << "Shader loaded successfully";
   }
   
-  // Initialize moving rectangles with random positions/velocities
   for (int i = 0; i < 5; i++) {
     RefractiveRect rect;
     rect.bounds = ofRectangle(
@@ -43,6 +40,49 @@ void ofApp::setup() {
     rect.angularVelocity = ofRandom(-1.5, 1.5);
     rectangles.push_back(rect);
   }
+  
+  ofMesh quadMesh;
+  quadMesh.setMode(OF_PRIMITIVE_TRIANGLE_FAN);
+  quadMesh.addVertex(ofVec3f(-1, -1, 0));
+  quadMesh.addVertex(ofVec3f(1, -1, 0));
+  quadMesh.addVertex(ofVec3f(1, 1, 0));
+  quadMesh.addVertex(ofVec3f(-1, 1, 0));
+  
+  quadVbo.setMesh(quadMesh, GL_STATIC_DRAW);
+  
+  instanceData.resize(rectangles.size());
+  
+  glGenVertexArrays(1, &vao);
+  
+  glGenBuffers(1, &instanceVboId);
+  glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+  glBufferData(GL_ARRAY_BUFFER, instanceData.size() * sizeof(InstanceData), NULL, GL_DYNAMIC_DRAW);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
+  
+  updateInstanceData();
+}
+
+void ofApp::updateInstanceData() {
+  static bool colorsInitialized = false;
+  
+  for (int i = 0; i < rectangles.size(); i++) {
+    instanceData[i].center.x = (rectangles[i].bounds.x + rectangles[i].bounds.width / 2.0f) / (float)ofGetWidth();
+    instanceData[i].center.y = (rectangles[i].bounds.y + rectangles[i].bounds.height / 2.0f) / (float)ofGetHeight();
+    instanceData[i].halfSize.x = (rectangles[i].bounds.width / 2.0f) / (float)ofGetWidth();
+    instanceData[i].halfSize.y = (rectangles[i].bounds.height / 2.0f) / (float)ofGetHeight();
+    instanceData[i].angle = ofDegToRad(rectangles[i].angle);
+    instanceData[i].padding = 0.0f;
+    
+    if (!colorsInitialized) {
+      instanceData[i].color = ofVec4f(ofRandom(0.5, 1.0), ofRandom(0.5, 1.0), ofRandom(0.5, 1.0), 0.8f);
+    }
+  }
+  
+  colorsInitialized = true;
+  
+  glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
+  glBufferData(GL_ARRAY_BUFFER, instanceData.size() * sizeof(InstanceData), instanceData.data(), GL_DYNAMIC_DRAW);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 void ofApp::update() {
@@ -51,76 +91,82 @@ void ofApp::update() {
     rectangles[i].bounds.y += rectangles[i].velocity.y;
     rectangles[i].angle += rectangles[i].angularVelocity;
     
-    if (rectangles[i].bounds.x < -rectangles[i].bounds.width) {
-      rectangles[i].bounds.x = ofGetWidth();
+    float centerX = rectangles[i].bounds.x + rectangles[i].bounds.width / 2.0f;
+    float centerY = rectangles[i].bounds.y + rectangles[i].bounds.height / 2.0f;
+    float maxDim = max(rectangles[i].bounds.width, rectangles[i].bounds.height);
+    
+    if (centerX < -maxDim) {
+      rectangles[i].bounds.x = ofGetWidth() + maxDim - rectangles[i].bounds.width / 2.0f;
     }
-    if (rectangles[i].bounds.x > ofGetWidth()) {
-      rectangles[i].bounds.x = -rectangles[i].bounds.width;
+    if (centerX > ofGetWidth() + maxDim) {
+      rectangles[i].bounds.x = -maxDim - rectangles[i].bounds.width / 2.0f;
     }
-    if (rectangles[i].bounds.y < -rectangles[i].bounds.height) {
-      rectangles[i].bounds.y = ofGetHeight();
+    if (centerY < -maxDim) {
+      rectangles[i].bounds.y = ofGetHeight() + maxDim - rectangles[i].bounds.height / 2.0f;
     }
-    if (rectangles[i].bounds.y > ofGetHeight()) {
-      rectangles[i].bounds.y = -rectangles[i].bounds.height;
+    if (centerY > ofGetHeight() + maxDim) {
+      rectangles[i].bounds.y = -maxDim - rectangles[i].bounds.height / 2.0f;
     }
   }
+  updateInstanceData();
 }
 
-void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle) {
+void ofApp::drawRefractionRectangles() {
+  if (rectangles.empty()) return;
+  
   edgeRefractionShader.begin();
+  edgeRefractionShader.setUniformTexture("backgroundTex", backgroundFbo.getTexture(), 0);
   
-  edgeRefractionShader.setUniformTexture("backgroundTex",
-                                         backgroundFbo.getTexture(), 0);
-  
-  float centerX = bounds.x + bounds.width / 2.0f;
-  float centerY = bounds.y + bounds.height / 2.0f;
-  float normCenterX = centerX / (float)ofGetWidth();
-  float normCenterY = centerY / (float)ofGetHeight();
-  float normHalfW = (bounds.width / 2.0f) / (float)ofGetWidth();
-  float normHalfH = (bounds.height / 2.0f) / (float)ofGetHeight();
-  
-  edgeRefractionShader.setUniform2f("rectCenter", normCenterX, normCenterY);
-  edgeRefractionShader.setUniform2f("rectHalfSize", normHalfW, normHalfH);
-  edgeRefractionShader.setUniform1f("rectAngle", ofDegToRad(angle));
-  
-  float edgeThicknessPixels = 40.0f;
+  float edgeThicknessPixels = 30.0f;
   float normThickness = edgeThicknessPixels / (float)ofGetWidth();
   edgeRefractionShader.setUniform1f("edgeThicknessNorm", normThickness);
-  edgeRefractionShader.setUniform1f("refractionStrength", 0.8f);
+  edgeRefractionShader.setUniform1f("refractionStrength", 0.5f);
+  edgeRefractionShader.setUniform2f("resolution", ofGetWidth(), ofGetHeight());
   
   ofSetColor(255, 255, 255, 255);
   
-  float margin = 60.0f;
-  float halfW = bounds.width / 2.0f + margin;
-  float halfH = bounds.height / 2.0f + margin;
-  float diagonal = sqrt(halfW * halfW + halfH * halfH);
+  int posLoc = edgeRefractionShader.getAttributeLocation("position");
+  int centerLoc = edgeRefractionShader.getAttributeLocation("instanceCenter");
+  int halfSizeLoc = edgeRefractionShader.getAttributeLocation("instanceHalfSize");
+  int angleLoc = edgeRefractionShader.getAttributeLocation("instanceAngle");
+  int colorLoc = edgeRefractionShader.getAttributeLocation("instanceColor");
   
-  ofPushMatrix();
-  ofTranslate(centerX, centerY);
-  ofRotateDeg(angle);
+  GLuint quadVboId = quadVbo.getVertId();
   
-  ofMesh mesh;
-  mesh.setMode(OF_PRIMITIVE_TRIANGLE_FAN);
+  glBindVertexArray(vao);
   
-  mesh.addVertex(ofVec3f(-diagonal, -diagonal, 0));
-  mesh.addVertex(ofVec3f(diagonal, -diagonal, 0));
-  mesh.addVertex(ofVec3f(diagonal, diagonal, 0));
-  mesh.addVertex(ofVec3f(-diagonal, diagonal, 0));
+  glBindBuffer(GL_ARRAY_BUFFER, quadVboId);
+  glEnableVertexAttribArray(posLoc);
+  glVertexAttribPointer(posLoc, 3, GL_FLOAT, GL_FALSE, 0, 0);
   
-  float angleRad = ofDegToRad(angle);
-  float cosA = cos(angleRad);
-  float sinA = sin(angleRad);
+  glBindBuffer(GL_ARRAY_BUFFER, instanceVboId);
   
-  for (int i = 0; i < 4; i++) {
-    ofVec3f v = mesh.getVertex(i);
-    float worldX = centerX + v.x * cosA - v.y * sinA;
-    float worldY = centerY + v.x * sinA + v.y * cosA;
-    mesh.addTexCoord(ofVec2f(worldX / (float)ofGetWidth(), worldY / (float)ofGetHeight()));
-  }
+  glEnableVertexAttribArray(centerLoc);
+  glVertexAttribPointer(centerLoc, 2, GL_FLOAT, GL_FALSE, sizeof(InstanceData), (void*)0);
+  glVertexAttribDivisor(centerLoc, 1);
   
-  mesh.draw();
+  glEnableVertexAttribArray(halfSizeLoc);
+  glVertexAttribPointer(halfSizeLoc, 2, GL_FLOAT, GL_FALSE, sizeof(InstanceData), (void*)sizeof(ofVec2f));
+  glVertexAttribDivisor(halfSizeLoc, 1);
   
-  ofPopMatrix();
+  glEnableVertexAttribArray(angleLoc);
+  glVertexAttribPointer(angleLoc, 1, GL_FLOAT, GL_FALSE, sizeof(InstanceData), (void*)(sizeof(ofVec2f) * 2));
+  glVertexAttribDivisor(angleLoc, 1);
+  
+  glEnableVertexAttribArray(colorLoc);
+  glVertexAttribPointer(colorLoc, 4, GL_FLOAT, GL_FALSE, sizeof(InstanceData), (void*)(sizeof(ofVec2f) * 2 + sizeof(float) * 2));
+  glVertexAttribDivisor(colorLoc, 1);
+  
+  glDrawArraysInstanced(GL_TRIANGLE_FAN, 0, 4, rectangles.size());
+  
+  glVertexAttribDivisor(centerLoc, 0);
+  glVertexAttribDivisor(halfSizeLoc, 0);
+  glVertexAttribDivisor(angleLoc, 0);
+  glVertexAttribDivisor(colorLoc, 0);
+  
+  glBindVertexArray(0);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
+  
   edgeRefractionShader.end();
 }
 
@@ -165,8 +211,10 @@ void ofApp::draw() {
    backgroundFbo.draw(0, 0);
    
    ofEnableAlphaBlending();
-   for (const auto& rect : rectangles) {
-       drawRefractionRectangle(rect.bounds, rect.angle);
-   }
+   glEnable(GL_BLEND);
+   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+   glDisable(GL_DEPTH_TEST);
+   drawRefractionRectangles();
+   glEnable(GL_DEPTH_TEST);
    ofDisableAlphaBlending();
 }
