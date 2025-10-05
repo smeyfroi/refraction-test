@@ -5,7 +5,7 @@
 
 void ofApp::setup() {
   ofDisableArbTex();
-
+  
   backgroundFbo.allocate(ofGetWidth(), ofGetHeight(), GL_RGBA);
   
   backgroundFbo.begin();
@@ -15,9 +15,9 @@ void ofApp::setup() {
   edgeRefractionShader.load("shadersGL3/edgeRefraction");
   // Check for shader errors
   if (!edgeRefractionShader.isLoaded()) {
-      ofLogError() << "Shader failed to load!";
+    ofLogError() << "Shader failed to load!";
   } else {
-      ofLogNotice() << "Shader loaded successfully";
+    ofLogNotice() << "Shader loaded successfully";
   }
   
   // Initialize moving rectangles with random positions/velocities (normalized 0-1)
@@ -39,15 +39,16 @@ void ofApp::setup() {
 
 ofMesh ofApp::createRectMesh(const ofRectangle& bounds) {
   ofMesh mesh;
-  mesh.setMode(OF_PRIMITIVE_TRIANGLE_FAN);
-  
-  float halfRectW = 0.5f;
-  float halfRectH = 0.5f;
-  
-  mesh.addVertex(ofVec3f(-halfRectW, -halfRectH, 0));
-  mesh.addVertex(ofVec3f(halfRectW, -halfRectH, 0));
-  mesh.addVertex(ofVec3f(halfRectW, halfRectH, 0));
-  mesh.addVertex(ofVec3f(-halfRectW, halfRectH, 0));
+
+  mesh.setMode(OF_PRIMITIVE_TRIANGLE_STRIP);
+  mesh.addVertex(glm::vec3(-0.5, -0.5, 0.0));
+  mesh.addVertex(glm::vec3(0.5, -0.5, 0.0));
+  mesh.addVertex(glm::vec3(-0.5, 0.5, 0.0));
+  mesh.addVertex(glm::vec3(0.5, 0.5, 0.0));
+  mesh.addTexCoord(glm::vec2(0.0, 0.0));
+  mesh.addTexCoord(glm::vec2(1.0, 0.0));
+  mesh.addTexCoord(glm::vec2(0.0, 1.0));
+  mesh.addTexCoord(glm::vec2(1.0, 1.0));
   
   return mesh;
 }
@@ -90,8 +91,6 @@ void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle, cons
   
   edgeRefractionShader.setUniform1f("edgeThicknessNorm", 0.15f);
   edgeRefractionShader.setUniform1f("refractionStrength", 0.06f);
-  
-  ofSetColor(255, 255, 255, 255);
   
   ofPushMatrix();
   ofTranslate(centerX, centerY);
@@ -141,12 +140,12 @@ void ofApp::draw() {
   
   backgroundFbo.end();
   
-   ofSetColor(255, 255, 255);
-   backgroundFbo.draw(0, 0);
-   
-   ofEnableAlphaBlending();
-   for (const auto& rect : rectangles) {
-       drawRefractionRectangle(rect.bounds, rect.angle, rect.mesh);
-   }
-   ofDisableAlphaBlending();
+  ofSetColor(255, 255, 255);
+  backgroundFbo.draw(0, 0);
+  
+  ofEnableAlphaBlending();
+  for (const auto& rect : rectangles) {
+    drawRefractionRectangle(rect.bounds, rect.angle, rect.mesh);
+  }
+  ofDisableAlphaBlending();
 }
