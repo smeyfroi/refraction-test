@@ -32,14 +32,14 @@ void ofApp::setup() {
     rect.velocity = ofVec2f(ofRandom(-0.002, 0.002), ofRandom(-0.002, 0.002));
     rect.angle = ofRandom(0, 360);
     rect.angularVelocity = ofRandom(-1.5, 1.5);
-    rect.mesh = createRectMesh(rect.bounds);
     rectangles.push_back(rect);
   }
+  
+  quadMesh = createQuadMesh();
 }
 
-ofMesh ofApp::createRectMesh(const ofRectangle& bounds) {
+ofMesh ofApp::createQuadMesh() {
   ofMesh mesh;
-
   mesh.setMode(OF_PRIMITIVE_TRIANGLE_STRIP);
   mesh.addVertex(glm::vec3(-0.5, -0.5, 0.0));
   mesh.addVertex(glm::vec3(0.5, -0.5, 0.0));
@@ -49,7 +49,6 @@ ofMesh ofApp::createRectMesh(const ofRectangle& bounds) {
   mesh.addTexCoord(glm::vec2(1.0, 0.0));
   mesh.addTexCoord(glm::vec2(0.0, 1.0));
   mesh.addTexCoord(glm::vec2(1.0, 1.0));
-  
   return mesh;
 }
 
@@ -74,37 +73,30 @@ void ofApp::update() {
   }
 }
 
-void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle, const ofMesh& mesh) {
+void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle) {
+  float centerX = bounds.x + bounds.width / 2.0f;
+  float centerY = bounds.y + bounds.height / 2.0f;
+  
   edgeRefractionShader.begin();
-  
-  edgeRefractionShader.setUniformTexture("backgroundTex",
-                                         backgroundFbo.getTexture(), 0);
-  
-  float centerX = (bounds.x + bounds.width / 2.0f) * ofGetWidth();
-  float centerY = (bounds.y + bounds.height / 2.0f) * ofGetHeight();
-  float scaledWidth = bounds.width * ofGetWidth();
-  float scaledHeight = bounds.height * ofGetHeight();
-  
+  edgeRefractionShader.setUniformTexture("backgroundTex", backgroundFbo.getTexture(), 0);
   edgeRefractionShader.setUniform1f("rectAngle", ofDegToRad(angle));
-  edgeRefractionShader.setUniform2f("rectCenter", centerX / ofGetWidth(), centerY / ofGetHeight());
+  edgeRefractionShader.setUniform2f("rectCenter", centerX, centerY);
   edgeRefractionShader.setUniform2f("rectSize", bounds.width, bounds.height);
-  
   edgeRefractionShader.setUniform1f("edgeThicknessNorm", 0.15f);
   edgeRefractionShader.setUniform1f("refractionStrength", 0.06f);
   
   ofPushMatrix();
   ofTranslate(centerX, centerY);
   ofRotateDeg(angle);
-  ofScale(scaledWidth, scaledHeight);
+  ofScale(bounds.width, bounds.height);
   
-  mesh.draw();
+  quadMesh.draw();
   
   ofPopMatrix();
   edgeRefractionShader.end();
 }
 
 void ofApp::draw() {
-  // PASS 1: Render static colored shapes to FBO
   backgroundFbo.begin();
   ofClear(128, 128, 128, 255);
   
@@ -143,9 +135,10 @@ void ofApp::draw() {
   ofSetColor(255, 255, 255);
   backgroundFbo.draw(0, 0);
   
-  ofEnableAlphaBlending();
+  ofPushMatrix();
+  ofScale(ofGetWidth(), ofGetHeight());
   for (const auto& rect : rectangles) {
-    drawRefractionRectangle(rect.bounds, rect.angle, rect.mesh);
+    drawRefractionRectangle(rect.bounds, rect.angle);
   }
-  ofDisableAlphaBlending();
+  ofPopMatrix();
 }
