@@ -74,14 +74,8 @@ void ofApp::update() {
 }
 
 void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle) {
-  float centerX = bounds.x + bounds.width / 2.0f;
-  float centerY = bounds.y + bounds.height / 2.0f;
-  
   edgeRefractionShader.begin();
   edgeRefractionShader.setUniformTexture("backgroundTex", backgroundFbo.getTexture(), 0);
-  edgeRefractionShader.setUniform1f("rectAngle", ofDegToRad(angle));
-  edgeRefractionShader.setUniform2f("rectCenter", centerX, centerY);
-  edgeRefractionShader.setUniform2f("rectSize", bounds.width, bounds.height);
   edgeRefractionShader.setUniform1f("edgeThicknessNorm", 0.15f);
   edgeRefractionShader.setUniform1f("refractionStrength", 0.06f);
   
@@ -93,7 +87,8 @@ void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle) {
   edgeRefractionShader.setUniform1f("fresnelFalloff", 6.0f);
   
   ofPushMatrix();
-  ofTranslate(centerX, centerY);
+  ofScale(ofGetWidth(), ofGetHeight());
+  ofTranslate(bounds.x + bounds.width / 2.0f, bounds.y + bounds.height / 2.0f);
   ofRotateDeg(angle);
   ofScale(bounds.width, bounds.height);
   
@@ -142,10 +137,9 @@ void ofApp::draw() {
   ofSetColor(255, 255, 255);
   backgroundFbo.draw(0, 0);
   
-  ofPushMatrix();
-  ofScale(ofGetWidth(), ofGetHeight());
+  ofEnableAlphaBlending();
   for (const auto& rect : rectangles) {
     drawRefractionRectangle(rect.bounds, rect.angle);
   }
-  ofPopMatrix();
+  ofDisableAlphaBlending();
 }
