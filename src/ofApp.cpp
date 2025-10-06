@@ -85,6 +85,13 @@ void ofApp::drawRefractionRectangle(const ofRectangle& bounds, float angle) {
   edgeRefractionShader.setUniform1f("edgeThicknessNorm", 0.15f);
   edgeRefractionShader.setUniform1f("refractionStrength", 0.06f);
   
+  edgeRefractionShader.setUniform1f("reflectionStrength", 0.8f);
+  edgeRefractionShader.setUniform1f("reflectionFalloff", 1.2f);
+  edgeRefractionShader.setUniform1f("reflectionOffset", 0.05f);
+  
+  edgeRefractionShader.setUniform1f("fresnelStrength", 0.15f);
+  edgeRefractionShader.setUniform1f("fresnelFalloff", 6.0f);
+  
   ofPushMatrix();
   ofTranslate(centerX, centerY);
   ofRotateDeg(angle);

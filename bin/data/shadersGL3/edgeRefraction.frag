@@ -10,6 +10,11 @@ uniform float refractionStrength;
 uniform float rectAngle;
 uniform vec2 rectSize;
 uniform vec2 rectCenter;
+uniform float reflectionStrength;
+uniform float reflectionFalloff;
+uniform float reflectionOffset;
+uniform float fresnelStrength;
+uniform float fresnelFalloff;
 
 void main() {
   vec2 absLocal = abs(localPos);
@@ -58,12 +63,12 @@ void main() {
   vec2 centerDist = abs(localPos) / rectHalfSize;
   float distFromCenter = length(centerDist);
   
-  float reflectionMask = (1.0 - distFromCenter) * 0.8;
-  reflectionMask = pow(reflectionMask, 1.2);
+  float reflectionMask = (1.0 - distFromCenter) * reflectionStrength;
+  reflectionMask = pow(reflectionMask, reflectionFalloff);
   reflectionMask = clamp(reflectionMask, 0.0, 1.0);
   
   if (reflectionMask > 0.01 && length(localPos) > 0.01) {
-    vec2 reflectOffset = normalize(localPos) * 0.05;
+    vec2 reflectOffset = normalize(localPos) * reflectionOffset;
     vec2 reflectUV = fragTexCoord - reflectOffset;
     
     if (reflectUV.x >= 0.0 && reflectUV.x <= 1.0 && reflectUV.y >= 0.0 && reflectUV.y <= 1.0) {
@@ -74,7 +79,7 @@ void main() {
   
   float edgeOnly = min(absLocal.x, absLocal.y) / rectHalfSize;
   edgeOnly = 1.0 - edgeOnly;
-  float edgeBrightness = pow(distFromCenter, 6.0) * 0.15 * edgeOnly;
+  float edgeBrightness = pow(distFromCenter, fresnelFalloff) * fresnelStrength * edgeOnly;
   backgroundColor.rgb += vec3(edgeBrightness);
   
   fragColor = backgroundColor;
